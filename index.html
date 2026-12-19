@@ -190,6 +190,8 @@ input[type=range]{width:100%;accent-color:var(--cyan);height:28px}
 .peek{margin:6px 0 10px}.simtag{background:var(--red);color:#fff;font:700 10px "IBM Plex Mono",monospace;letter-spacing:.08em;padding:2px 6px;border-radius:4px;margin-left:6px}
 .chk li.now{color:var(--cyan);font-weight:700}
 .ctx{background:rgba(224,180,58,.08);border:1px solid rgba(224,180,58,.45);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px}.ctx summary{cursor:pointer;font-weight:700;color:var(--gold)}.ctx p{margin:8px 0 0}
+.tip2{background:rgba(56,198,232,.08);border:1px solid rgba(56,198,232,.35);border-radius:8px;padding:6px 10px;margin:6px 0 8px;font-size:13px}.tip2 b{display:block;font:600 10px "IBM Plex Mono",monospace;letter-spacing:.1em;color:var(--cyan);text-transform:uppercase}
+.mcard.train{border-color:var(--gold);background:linear-gradient(90deg,rgba(224,180,58,.14),var(--panel2))}.mcard.train .mn{color:var(--gold)}
 /* guide */
 .guide{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center}
 .guide.min{grid-template-columns:44px minmax(0,1fr) auto}
@@ -699,7 +701,28 @@ const MIS=[
    ['My residents in '+NAME[low]+' have low hardship. Why should they support this?',[['A city works better when its highest-need areas improve, and our plan shows the numbers behind every dollar so any ward can check it.',2],['They should not support it.',0],['We will give their ward a bonus to win their vote.',0],['Hardship there is low, so they do not count.',0]]]];
   const steps=I.qs.map((qi,j)=>{const b=BANK[qi];const opts=shuffle(b[1]);const ans=opts.findIndex(x=>x[1]===2);return {type:'choice',name:'Q'+(j+1),title:'Question '+(j+1)+' of 5',who:I.who[j%5],q:b[0],opts:opts.map(x=>x[0]),qual:opts.map(x=>x[1]),ans,pts:12,why:'The strongest answers cite specific numbers and admit what the data cannot show.',tess:tessFor(opts,ans),map:{h:'hard',sel:a},hearing:true,say:j===0?'hearing_open':null};});
   steps.push({type:'text',name:'Closing',title:'Closing statement',pts:40,min:160,needNum:true,map:{h:'hard',sel:a},say:'hearing_close',q:'Give your closing statement to the Council: your plan, the strongest evidence (two numbers), and one limit you will address.'});
-  return steps;}}
+  return steps;}},
+/* 00 training (index 10) */
+{key:'m00',title:'Training: How to Investigate',kind:'Start here',diff:1,mins:'10-15',train:true,
+ brief:'New to this? This short training shows you every tool, one at a time. Nothing here is graded hard. Take your time, read each tip, and try things.',
+ gen(){return {a:Rn([68,25,23,29,49,71]),b:Rn([7,6,5,72,9,12])};},
+ steps(I){const {a,b}=I;const hi=V.hard[a]>V.hard[b]?a:b;return [
+  {type:'locate',name:'Find',title:'Find the Loop on the map',targets:[32],pts:15,map:{h:'hard'},
+   q:'The Loop is downtown Chicago. It is community area number 32. Click it on the map.',
+   tip:'Press the 2D button above the map to see every area number. Or choose the Loop from the list below. Drag the map to turn it, scroll to zoom.'},
+  {type:'nums',name:'Read',title:'Open an evidence file',pts:20,map:{h:'hard',sel:32},files:[32],
+   qs:[['What is the Loop\'s hardship score? (Look in the area file below.)',V.hard[32],.5]],
+   tip:'Click "Area file: Loop" below to open it. The hardship index is the first row. Type only the number. You can also click any area on the map to open its file.'},
+  Object.assign(choiceStep({name:'Compare',title:'Compare two neighborhoods',pts:20,q:'Which community area has the higher hardship score: '+NAME[a]+' or '+NAME[b]+'?',opts:[NAME[hi],NAME[hi===a?b:a],'They are the same','You cannot compare them'],why:NAME[a]+': '+V.hard[a]+'. '+NAME[b]+': '+V.hard[b]+'. Higher score = more hardship.'}),{map:{h:'hard',sel:a,sel2:b},files:[a,b],
+   tip:'Hover over the two starred towers to read their scores, or open both area files. Want a hint? Press Ask TESSERA, but remember she can be wrong.'}),
+  {type:'verdict',name:'Judge',title:'Check two claims',pts:20,map:{h:'hard',sel:32},files:[32],items:[
+   ['The Loop\'s hardship score is '+V.hard[32]+'.','S','The data shows '+V.hard[32]+'.'],
+   ['Most people in the Loop like living downtown.','U','Feelings are not in this data, so we cannot tell.']],
+   tip:'For each claim choose Supported (the data says it is true), False (the data says it is wrong), or Can\'t tell (the data does not cover it).'},
+  {type:'text',name:'Write',title:'Write one sentence',pts:25,min:40,needNum:true,map:{h:'hard',sel:a},
+   q:'Write one sentence about '+NAME[a]+' that uses one number from its area file.',
+   tip:'Example: "Englewood has a hardship score of 94, one of the highest in Chicago." Use your own words and a real number.'}
+ ];}}
 ];
 
 /* ---------- 311 + stats ---------- */
@@ -721,7 +744,7 @@ function stepsOf(){const m=mis(),I=cur();return m&&I?withSeed(I,m.key,()=>m.step
 function stepNow(){const I=cur();if(!I||I.step<0)return null;return stepsOf()[I.step]||null;}
 function startMission(i,fresh){
  const m=MIS[i];if(fresh||!st.I[m.key]){const g=m.gen();st.I[m.key]=Object.assign(g,{step:-1,res:{},inp:{},tFol:0,tOver:0,tMiss:0,asked:0,id:Date.now().toString(36).slice(-5).toUpperCase()});}
- st.m=i;st.peek=null;const I=st.I[m.key];if(m.prep)m.prep(I);save();drawStages();panel();legend();flyTo(poseOver(),1800);guide(m.key);
+ st.m=i;st.peek=null;const I=st.I[m.key];if(m.prep)m.prep(I);save();drawStages();panel();legend();flyTo(poseOver(),1800);guide(LINES[m.key]?m.key:'Training time. I\'ll show you every tool. Read the blue How to answer tips as you go.','curious');
 }
 function toDesk(){st.m=null;st.peek=null;save();drawStages();panel();legend();flyTo(poseOver(),1800);guide('desk');}
 function nextStep(){const I=cur();I.step++;st.peek=null;save();drawStages();panel();legend();const s=stepNow();
@@ -759,26 +782,30 @@ function pDesk(){
  return '<div class="kick">Investigation Mode / mission desk</div><h2>Choose a mission</h2><p class="mute" style="margin:6px 0 10px">Ten investigations, each built differently. Replay any mission for new targets. Simulated events and corrupted data are always labeled.</p>'+
  '<details class="ctx"><summary>Before you investigate: read this</summary><p>These numbers describe conditions, not the worth of the people who live there. Many gaps on this map were shaped by decisions: 1930s redlining maps that marked Black neighborhoods as risky, contract selling, highways built through communities, and decades of disinvestment. Every community area also has strengths the data does not measure: families, churches, block clubs, businesses, artists. You may live in one of these areas. Treat every number as a starting question, not a verdict.</p><p class="mute" style="font-size:12px">Data: Chicago Data Portal census indicators (2008-2012), the City affordable rental housing list, vacant property records (year not documented), American Community Survey estimates for 2014-2018 (with margins of error) and 2020-2024 (CMAP Community Data Snapshots, June 2026).</p></details>'+
  '<div class="score"><div><b>'+n+' / 10</b><span>missions closed</span></div><div><b>'+(n?Math.round(tot/n):'--')+'</b><span>average score</span></div><div><b>'+tot+'</b><span>total points</span></div></div>'+
- MIS.map((x,i)=>{const d=st.done[x.key],ip=st.I[x.key]&&st.I[x.key].step>=0&&!d;return '<div class="mcard"><div class="mn">'+String(i+1).padStart(2,'0')+'</div><div><div class="mt">'+esc(x.title)+'</div><div class="mute" style="font-size:12px">'+esc(x.kind)+' / '+x.mins+' min</div>'+pips(x.diff)+(d?'<div style="font-size:12px;color:var(--green);font-weight:700">Closed / best '+(d.best||d.score)+'/100</div>':'')+'</div><div class="mb">'+(ip?'<button class="btn" data-act="open" data-v="'+i+'">Continue</button>':'<button class="btn'+(d?' ghost':'')+'" data-act="new" data-v="'+i+'">'+(d?'Replay':'Start')+'</button>')+'</div></div>';}).join('')+
+ trainCard()+MIS.slice(0,10).map((x,i)=>{const d=st.done[x.key],ip=st.I[x.key]&&st.I[x.key].step>=0&&!d;return '<div class="mcard"><div class="mn">'+String(i+1).padStart(2,'0')+'</div><div><div class="mt">'+esc(x.title)+'</div><div class="mute" style="font-size:12px">'+esc(x.kind)+' / '+x.mins+' min</div>'+pips(x.diff)+(d?'<div style="font-size:12px;color:var(--green);font-weight:700">Closed / best '+(d.best||d.score)+'/100</div>':'')+'</div><div class="mb">'+(ip?'<button class="btn" data-act="open" data-v="'+i+'">Continue</button>':'<button class="btn'+(d?' ghost':'')+'" data-act="new" data-v="'+i+'">'+(d?'Replay':'Start')+'</button>')+'</div></div>';}).join('')+
  (n?'<div class="navrow"><button class="btn ghost" data-act="copyAll">Copy all case files</button><span></span></div>':'')+
  '<h3>Take the data further</h3><p class="mute" style="font-size:13px;margin:0 0 6px">All 77 areas, every measure, margins of error and rates. Paste into Google Sheets, or open the CSV in Python (pandas).</p><div class="navrow" style="margin-top:4px"><button class="btn ghost" data-act="copyData">Copy data for Sheets</button><button class="btn ghost" data-act="dlData">Download CSV</button></div><p class="mute" id="cMsg" style="font-size:12px"></p>';
 }
+function trainCard(){const d=st.done.m00,ip=st.I.m00&&st.I.m00.step>=0&&!d;return '<div class="mcard train"><div class="mn">00</div><div><div class="mt">Start here: Training</div><div class="mute" style="font-size:12px">Learn every tool in 10-15 minutes. New to this? Do this first.</div>'+(d?'<div style="font-size:12px;color:var(--green);font-weight:700">Done</div>':'')+'</div><div class="mb">'+(ip?'<button class="btn" data-act="open" data-v="10">Continue</button>':'<button class="btn'+(d?' ghost':'')+'" data-act="new" data-v="10">'+(d?'Again':'Start')+'</button>')+'</div></div>';}
+const TIPS={locate:'Click the area on the map. Can\'t find it? Press 2D to see area numbers, or choose it from the list.',locateAll:'Click every area that matches. Click again to unmark. Then press Check. You get 3 tries.',nums:'Type numbers only (no $ or % signs). Find them in the area files or by hovering a tower. You get 3 tries.',choice:'Pick one answer, then press Check. Ask TESSERA for a hint if you want, but she can be wrong.',multi:'Check every answer that is true. More than one can be right. You get one try.',verdict:'For each claim: Supported = the data agrees. False = the data disagrees. Can\'t tell = the data does not cover it.',text:'Write in your own words. Use at least one real number from the data. Your teacher reads this.',fix:'Try the controls until the chart is honest, then press Apply fix.',csv:'Open the link, save the small file, then drop it in the box. No internet? Press "I can\'t download it".',flag:'Click a column name to sort it. Bad values often sit at the top or bottom. Click a row to flag it.',budget:'Move the sliders, pick a measure for each category you fund, and click 3 towers on the map.'};
+const WORDS='<details class="ctx" style="margin-top:8px"><summary>Words to know</summary><p><b>Community area:</b> one of Chicago\'s 77 official neighborhoods, each with a number.<br><b>Hardship index:</b> a score from 1 to 100. Higher means more hardship. It combines income, poverty, jobs, education, crowding and age.<br><b>Evidence:</b> a real number that supports what you say.<br><b>Margin of error (\u00b1):</b> how far off a survey number might be.<br><b>Rate:</b> a count divided by population, so big and small areas can be compared fairly.<br><b>Simulated:</b> made up for practice, and always labeled.</p></details>';
 function objList(){const I=cur();return '<ul class="chk">'+stepsOf().map((s,i)=>'<li class="'+(I.res[i]&&I.res[i].done?'ok':'')+(i===I.step?' now':'')+'">'+esc(s.title)+'</li>').join('')+'</ul>';}
 function pBrief(){const m=mis(),I=cur();
- return '<div class="kick">Mission '+String(st.m+1).padStart(2,'0')+' / '+esc(m.kind)+' / case '+esc(I.id)+'</div><h2>'+esc(m.title)+'</h2><div style="margin:4px 0 8px">'+pips(m.diff)+' <span class="mute" style="font-size:12px">'+m.mins+' min</span></div><p style="font-size:15px">'+esc(m.brief)+'</p><h3>Objectives</h3>'+objList()+'<div class="navrow"><button class="btn ghost" data-act="desk">Mission desk</button><button class="btn" data-act="begin">Begin investigation</button></div>';}
+ return (m.train?WORDS:'')+'<div class="kick">Mission '+mis().key.slice(1)+' / '+esc(m.kind)+' / case '+esc(I.id)+'</div><h2>'+esc(m.title)+'</h2><div style="margin:4px 0 8px">'+pips(m.diff)+' <span class="mute" style="font-size:12px">'+m.mins+' min</span></div><p style="font-size:15px">'+esc(m.brief)+'</p><h3>Objectives</h3>'+objList()+'<div class="navrow"><button class="btn ghost" data-act="desk">Mission desk</button><button class="btn" data-act="begin">Begin investigation</button></div>';}
 function pDebrief(){const m=mis(),I=cur(),S=stepsOf(),sc=score(I),max=S.reduce((a,s)=>a+s.pts,0);
- return '<div class="kick">Mission '+String(st.m+1).padStart(2,'0')+' / debrief / case '+esc(I.id)+'</div><h2>Case closed</h2><div class="big">'+sc+' <span style="font-size:18px;color:var(--mute)">/ '+max+'</span></div>'+
+ return '<div class="kick">Mission '+mis().key.slice(1)+' / debrief / case '+esc(I.id)+'</div><h2>Case closed</h2><div class="big">'+sc+' <span style="font-size:18px;color:var(--mute)">/ '+max+'</span></div>'+
  '<div class="box">'+S.map((s,i)=>'<div class="row"><span>'+esc(s.title)+'</span><span class="v">'+((I.res[i]||{}).pts||0)+' / '+s.pts+'</span></div>').join('')+'</div>'+
  (I.asked?'<div class="warn"><img src="'+FACES.smirk+'" alt=""><div><b>TESSERA REVIEW</b>You asked me '+I.asked+' time'+(I.asked>1?'s':'')+'. You overruled me correctly '+I.tOver+'x, followed me when I was wrong '+I.tFol+'x, and overruled me when I was right '+I.tMiss+'x.</div></div>':'')+
  '<p class="mute" style="font-size:12px">Written answers get full credit when complete. Your teacher scores their quality.</p><div class="navrow"><button class="btn ghost" data-act="copyCase">Copy case file</button><span class="mute" id="cMsg" style="font-size:12px;align-self:center"></span></div>'+
- '<div class="navrow"><button class="btn ghost" data-act="replay">Replay (new targets)</button>'+(st.m<9?'<button class="btn" data-act="new" data-v="'+(st.m+1)+'">Next mission</button>':'<button class="btn" data-act="desk">Mission desk</button>')+'</div>';}
+ '<div class="navrow"><button class="btn ghost" data-act="replay">Replay (new targets)</button>'+(st.m<9||st.m===10?'<button class="btn" data-act="new" data-v="'+(st.m===10?0:st.m+1)+'">'+(st.m===10?'Start Mission 01':'Next mission')+'</button>':'<button class="btn" data-act="desk">Mission desk</button>')+'</div>';}
 function pStep(){const m=mis(),I=cur(),S=stepsOf(),s=S[I.step],i=I.step,R=I.res[i]||{};
- let h='<div class="kick">Mission '+String(st.m+1).padStart(2,'0')+' / step '+(i+1)+' of '+S.length+'</div><h2>'+esc(s.title)+'</h2>';
+ let h='<div class="kick">Mission '+mis().key.slice(1)+' / step '+(i+1)+' of '+S.length+'</div><h2>'+esc(s.title)+'</h2>';
  if(st.peek&&!['locate','locateAll','budget'].includes(s.type))h+='<div class="peek">'+areaFile(st.peek).replace('<details class="afile">','<details class="afile" open>')+'<button class="gmin" data-act="unpeek" style="margin-top:6px">Close area file</button></div>';
  if(s.memo)h+='<div class="memo">'+esc(m.memo(I)).replace(/\n/g,'<br>')+'</div>';
  if(s.report)h+='<div class="aireport"><div class="arh"><img src="'+FACES.neutral+'" alt=""><span>TESSERA REPORT / '+esc(NAME[I.a])+'</span><em>Confidence: 97%</em></div>'+esc(m.report(I))+'</div>';
  if(s.chart)h+=drawChart(I,s.fixed||(I.res[1]&&I.res[1].done),(I.inp[1]||{}));
  if(s.orig)h+='<button class="btn ghost" data-act="orig" style="margin:4px 0 8px">'+(inp(i).orig?'Show the partner copy':'Show the complete original data')+'</button>';
+ h+='<div class="tip2"><b>How to answer</b>'+esc(s.tip||TIPS[s.type]||'')+'</div>';
  if(s.who)h+='<div class="who"><span>'+esc(s.who)+'</span> asks:</div>';
  h+=({locate:rLocate,locateAll:rLocateAll,nums:rNums,choice:rChoice,multi:rMulti,verdict:rVerdict,text:rText,fix:rFix,csv:rCsv,flag:rFlag,budget:rBudget}[s.type])(s,I,i,R);
  if(s.files)h+='<h3>Evidence files</h3>'+s.files.map(id=>{let f=areaFile(id,s.map&&s.map.h);if(s.rate&&!R.done)f=f.replace(/<div class="kick" style="margin-top:10px">Rates[\s\S]*?(<p class="mute" style="font-size:11px;margin:6px 0 0">\u00b1)/,'$1');return f;}).join('');
@@ -954,7 +981,7 @@ function dataTable(sep){const cols=[['area_number',id=>id],['community_area',id=
  return [cols.map(c=>c[0]).join(sep)].concat(IDS.map(id=>cols.map(c=>q(val(c[1],id))).join(sep))).join('\n');}
 
 /* ---------- case file ---------- */
-function caseFile(){const m=mis(),I=cur(),S=stepsOf();const L=['CHICAGO // 77 INVESTIGATION MODE','Mission '+String(st.m+1).padStart(2,'0')+': '+m.title+' ('+m.kind+', difficulty '+m.diff+'/10)','Case '+I.id+' / score '+score(I)+' of '+S.reduce((a,s)=>a+s.pts,0),'Data: Chicago Data Portal census indicators 2008-2012'+(m.key==='m07'&&I.layer?'; 2026 311 '+T311[I.t][1].toLowerCase():'')+(['m04','m08','m09'].includes(m.key)?'. Includes SIMULATED data or events.':'.'),''];
+function caseFile(){const m=mis(),I=cur(),S=stepsOf();const L=['CHICAGO // 77 INVESTIGATION MODE','Mission '+mis().key.slice(1)+': '+m.title+' ('+m.kind+', difficulty '+m.diff+'/10)','Case '+I.id+' / score '+score(I)+' of '+S.reduce((a,s)=>a+s.pts,0),'Data: Chicago Data Portal census indicators 2008-2012'+(m.key==='m07'&&I.layer?'; 2026 311 '+T311[I.t][1].toLowerCase():'')+(['m04','m08','m09'].includes(m.key)?'. Includes SIMULATED data or events.':'.'),''];
  S.forEach((s,i)=>{const R=I.res[i]||{},d=I.inp[i]||{};L.push((i+1)+'. '+s.title+': '+(R.pts||0)+'/'+s.pts+(R.fb?' - '+R.fb:''));if(s.type==='text'&&d.t)L.push('   "'+d.t.trim()+'"');if(s.type==='budget'){const b=bState(I,s.phase);L.push('   '+CATS.filter(([k])=>+b.A[k]>0).map(([k,l])=>l+' $'+b.A[k]+'M ('+(I.meas[k]?M[I.meas[k]].short:'no measure')+')').join('; '));L.push('   Priority areas: '+b.areas.filter(Boolean).map(x=>NAME[x]).join(', '));}});
  if(I.asked)L.push('','TESSERA consulted '+I.asked+'x: overruled correctly '+I.tOver+', followed when wrong '+I.tFol+', overruled when right '+I.tMiss+'.');
  return L.join('\n');}
@@ -1035,9 +1062,9 @@ for(const m of MIS){const I=st.I[m.key];if(I&&m.prep)try{m.prep(I);}catch(e){}}
 if(st.m!=null&&!st.I[MIS[st.m].key])st.m=null;
 drawStages();panel();legend();
 riseP=0;riseT0=performance.now();flyTo(poseOver(),3600);
-$('gTxt').textContent='';guide(st.m==null?'desk':MIS[st.m].key);
+$('gTxt').textContent='';guide(st.m==null||!LINES[MIS[st.m].key]?'desk':MIS[st.m].key);
 requestAnimationFrame(frame);
-window.__inv={st,MIS,startMission,nextStep,toDesk,onMapClick,stepNow,cur,stepsOf,panel,done,caseFile,loadFile,flyTo,poseOver,setSpin:v=>{spin=v;}};
+window.__inv={NAME,V,screenOf:id=>{const c=cen(id),t=towers[id];v3.set(c[0],t.m.scale.z,-c[1]).project(cam);const r=canvas.getBoundingClientRect();return [r.left+(v3.x+1)/2*r.width,r.top+(1-v3.y)/2*r.height];},st,MIS,startMission,nextStep,toDesk,onMapClick,stepNow,cur,stepsOf,panel,done,caseFile,loadFile,flyTo,poseOver,setSpin:v=>{spin=v;}};
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>st);
 
